@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0a0a" />
+  <title>CATÁLOGO</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="eyebrow">CATÁLOGO</div>
+      <h1>PRODUCT FEED</h1>
+    </div>
+    <button id="refreshBtn" class="icon-btn" aria-label="Actualizar">↻</button>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <span class="status-dot"></span>
+        <span id="syncText">Última revisión: demo</span>
+      </div>
+      <strong id="newCount">12 nuevos</strong>
+    </section>
+
+    <section class="chips" aria-label="Filtros">
+      <button class="chip active" data-filter="all">Todos</button>
+      <button class="chip" data-filter="new">Novedades</button>
+      <button class="chip" data-filter="tracksuit">Chándales</button>
+      <button class="chip" data-filter="shirt">Camisetas</button>
+      <button class="chip" data-filter="jacket">Chaquetas</button>
+    </section>
+
+    <section class="search-row">
+      <input id="searchInput" type="search" placeholder="Buscar por código o descripción…" />
+    </section>
+
+    <section id="grid" class="product-grid"></section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-view="home"><span>⌂</span><small>Inicio</small></button>
+    <button class="nav-item" data-view="favorites"><span>♡</span><small>Favoritos</small></button>
+    <button class="nav-item" data-view="catalog"><span>▦</span><small>Catálogo</small></button>
+    <button class="nav-item" data-view="admin"><span>⌾</span><small>Privado</small></button>
+  </nav>
+
+  <dialog id="productDialog" class="sheet">
+    <div class="sheet-handle"></div>
+    <button class="close-btn" data-close>×</button>
+    <img id="dlgImage" class="dlg-image" alt="" />
+    <div class="dlg-body">
+      <div class="code" id="dlgCode"></div>
+      <h2 id="dlgTitle"></h2>
+      <div class="price-row">
+        <span>Precio catálogo</span>
+        <strong id="dlgPrice"></strong>
+      </div>
+      <div class="action-grid">
+        <button id="favBtn" class="secondary">♡ Guardar</button>
+        <button class="primary" id="publishBtn">✓ Publicar</button>
+        <button class="secondary" id="hideBtn">◌ Ocultar</button>
+        <button class="locked" id="originBtn">🔒 Origen</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="adminDialog" class="admin-modal">
+    <button class="close-btn" data-close>×</button>
+    <div class="lock-mark">🔒</div>
+    <div class="eyebrow">ZONA PRIVADA</div>
+    <h2>Acceso administrador</h2>
+    <p>En la versión real, el origen de cada artículo se consultará desde servidor y nunca llegará a la parte pública.</p>
+    <input id="demoPin" inputmode="numeric" maxlength="4" placeholder="PIN demo: 2468" />
+    <button id="loginBtn" class="primary wide">Entrar</button>
+    <p class="tiny">PIN únicamente para probar la interfaz. No es el sistema de seguridad definitivo.</p>
+  </dialog>
+
+  <dialog id="privateDialog" class="admin-modal">
+    <button class="close-btn" data-close>×</button>
+    <div class="eyebrow">ADMINISTRACIÓN</div>
+    <h2>Origen privado</h2>
+    <div class="private-card">
+      <div><span>Proveedor</span><strong>Se cargará desde backend</strong></div>
+      <div><span>Álbum origen</span><strong>No expuesto públicamente</strong></div>
+      <div><span>Detectado</span><strong>31/08/2026</strong></div>
+    </div>
+    <button class="primary wide" disabled>Ver en Yupoo · pendiente conexión</button>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
