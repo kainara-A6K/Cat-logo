@@ -1,12 +1,15 @@
 
-const products = [
-  {id:'CAT-000001', title:'Conjunto deportivo negro', cat:'tracksuit', price:'29,90 €', fresh:true, fav:false, published:false, image:svg('01','CONJUNTO')},
-  {id:'CAT-000002', title:'Chaqueta técnica naranja', cat:'jacket', price:'34,90 €', fresh:true, fav:true, published:false, image:svg('02','CHAQUETA')},
-  {id:'CAT-000003', title:'Camiseta entrenamiento', cat:'shirt', price:'19,90 €', fresh:false, fav:false, published:true, image:svg('03','CAMISETA')},
-  {id:'CAT-000004', title:'Conjunto deportivo gris', cat:'tracksuit', price:'32,90 €', fresh:true, fav:false, published:false, image:svg('04','CONJUNTO')},
-  {id:'CAT-000005', title:'Chaqueta ligera', cat:'jacket', price:'36,90 €', fresh:false, fav:true, published:true, image:svg('05','CHAQUETA')},
-  {id:'CAT-000006', title:'Camiseta técnica', cat:'shirt', price:'21,90 €', fresh:true, fav:false, published:false, image:svg('06','CAMISETA')}
+const fallbackProducts = [
+  {id:'CAT-000001', title:'Conjunto deportivo negro', cat:'tracksuit', price:'29,90 €', fresh:true, fav:false, published:false, image_type:'demo', image_label:'CONJUNTO', image_num:'01'},
+  {id:'CAT-000002', title:'Chaqueta técnica naranja', cat:'jacket', price:'34,90 €', fresh:true, fav:true, published:false, image_type:'demo', image_label:'CHAQUETA', image_num:'02'},
+  {id:'CAT-000003', title:'Camiseta entrenamiento', cat:'shirt', price:'19,90 €', fresh:false, fav:false, published:true, image_type:'demo', image_label:'CAMISETA', image_num:'03'},
+  {id:'CAT-000004', title:'Conjunto deportivo gris', cat:'tracksuit', price:'32,90 €', fresh:true, fav:false, published:false, image_type:'demo', image_label:'CONJUNTO', image_num:'04'},
+  {id:'CAT-000005', title:'Chaqueta ligera', cat:'jacket', price:'36,90 €', fresh:false, fav:true, published:true, image_type:'demo', image_label:'CHAQUETA', image_num:'05'},
+  {id:'CAT-000006', title:'Camiseta técnica', cat:'shirt', price:'21,90 €', fresh:true, fav:false, published:false, image_type:'demo', image_label:'CAMISETA', image_num:'06'}
 ];
+
+let products = [];
+let filter='all', view='home', query='', selected=null;
 
 function svg(n,label){
   const txt = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800">
@@ -20,7 +23,32 @@ function svg(n,label){
   return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(txt);
 }
 
-let filter='all', view='home', query='', selected=null;
+function normalizeProduct(p){
+  const copy = {...p};
+  if(copy.image_type === 'demo'){
+    copy.image = svg(copy.image_num || '00', copy.image_label || 'PRODUCTO');
+  } else if(!copy.image) {
+    copy.image = svg('00','PRODUCTO');
+  }
+  return copy;
+}
+
+async function loadProducts(){
+  try{
+    const res = await fetch('./products.json?ts=' + Date.now(), {cache:'no-store'});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const data = await res.json();
+    if(!Array.isArray(data)) throw new Error('Formato inválido');
+    products = data.map(normalizeProduct);
+    syncText.textContent = 'Datos cargados desde products.json';
+  }catch(err){
+    console.warn('products.json no disponible; usando datos de seguridad.', err);
+    products = fallbackProducts.map(normalizeProduct);
+    syncText.textContent = 'Modo seguro · datos demo';
+  }
+  render();
+}
+
 const grid=document.querySelector('#grid');
 
 function visibleProducts(){
@@ -42,7 +70,7 @@ function render(){
         <div class="code">${p.id}</div>
         <h3>${p.title}</h3>
         <div class="card-bottom">
-          <span class="price">${p.price}</span>
+          <span class="price">${p.price || '—'}</span>
           <button class="mini-btn" aria-label="Abrir">›</button>
         </div>
       </div>
@@ -72,7 +100,8 @@ document.querySelector('#searchInput').addEventListener('input',e=>{query=e.targ
 
 function openProduct(id){
   selected=products.find(p=>p.id===id);
-  dlgImage.src=selected.image; dlgCode.textContent=selected.id; dlgTitle.textContent=selected.title; dlgPrice.textContent=selected.price;
+  if(!selected) return;
+  dlgImage.src=selected.image; dlgCode.textContent=selected.id; dlgTitle.textContent=selected.title; dlgPrice.textContent=selected.price || '—';
   favBtn.textContent=selected.fav?'♥ Guardado':'♡ Guardar';
   publishBtn.textContent=selected.published?'✓ Publicado':'✓ Publicar';
   productDialog.showModal();
@@ -87,10 +116,11 @@ loginBtn.addEventListener('click',()=>{
   else{demoPin.value='';demoPin.placeholder='PIN incorrecto';}
 });
 
-refreshBtn.addEventListener('click',()=>{
-  syncText.textContent='Revisado ahora · modo demo';
+refreshBtn.addEventListener('click',async()=>{
   refreshBtn.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:450});
+  await loadProducts();
+  syncText.textContent='Revisado ahora · products.json';
 });
 
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'))}
-render();
+loadProducts();

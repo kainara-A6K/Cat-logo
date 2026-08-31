@@ -1,32 +1,32 @@
-CATÁLOGO PWA v0.1
+CATÁLOGO PWA v0.2
 =================
 
-OBJETIVO
-- Base móvil/PWA para revisar artículos de múltiples proveedores.
-- Estilo oscuro con naranja.
-- Códigos públicos propios: CAT-000001, etc.
-- Favoritos, novedades, publicados y búsqueda.
-- Zona privada visual preparada.
+CAMBIO ÚNICO RESPECTO A v0.1
+Los productos ya no están obligatoriamente incrustados en app.js.
+La aplicación intenta leer ./products.json.
 
-IMPORTANTE SOBRE SEGURIDAD
-Esta versión es SOLO una maqueta funcional del frontal.
-El PIN 2468 es únicamente para probar la interfaz y NO es seguridad real.
-Cuando conectemos el backend, proveedor, URL Yupoo e ID de álbum se almacenarán
-solo en la parte privada del servidor. La API pública nunca devolverá esos campos.
+SEGURIDAD / NO ROMPER LO EXISTENTE
+- El diseño, botones, filtros y navegación se mantienen.
+- Si products.json falla, app.js usa automáticamente los mismos productos demo.
+- La v0.1 sigue intacta y puede restaurarse en cualquier momento.
+- La caché del service worker se ha cambiado a catalogo-v0.2.
 
-SIGUIENTE PASO
-1. Crear backend/API.
-2. Base de datos separando datos públicos y privados.
-3. Importador de catálogo del primer proveedor.
-4. Detección de altas/novedades sin duplicados.
-5. Autenticación real del administrador.
-6. Publicar la PWA online para usarla desde teléfono sin PC.
+PARA CAMBIAR PRODUCTOS DE MOMENTO
+Editar products.json.
+Ejemplo:
+{
+  "id": "CAT-000007",
+  "title": "Nuevo artículo",
+  "cat": "tracksuit",
+  "price": "39,90 €",
+  "fresh": true,
+  "fav": false,
+  "published": false,
+  "image": "https://..."
+}
 
-PRUEBA LOCAL
-La PWA necesita servirse por HTTP/HTTPS para que el service worker funcione.
-En un PC con Python:
-  python -m http.server 8080
-Luego abrir:
-  http://localhost:8080
+PRÓXIMO PASO
+Sustituir products.json manual por una API/backend.
+Los campos privados del proveedor NO deben incluirse nunca en products.json público.
 
 PIN DEMO: 2468

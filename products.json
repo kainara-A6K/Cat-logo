@@ -1,0 +1,74 @@
+[
+  {
+    "id": "CAT-000001",
+    "title": "Conjunto deportivo negro",
+    "cat": "tracksuit",
+    "price": "29,90 €",
+    "fresh": true,
+    "fav": false,
+    "published": false,
+    "image_type": "demo",
+    "image_label": "CONJUNTO",
+    "image_num": "01"
+  },
+  {
+    "id": "CAT-000002",
+    "title": "Chaqueta técnica naranja",
+    "cat": "jacket",
+    "price": "34,90 €",
+    "fresh": true,
+    "fav": true,
+    "published": false,
+    "image_type": "demo",
+    "image_label": "CHAQUETA",
+    "image_num": "02"
+  },
+  {
+    "id": "CAT-000003",
+    "title": "Camiseta entrenamiento",
+    "cat": "shirt",
+    "price": "19,90 €",
+    "fresh": false,
+    "fav": false,
+    "published": true,
+    "image_type": "demo",
+    "image_label": "CAMISETA",
+    "image_num": "03"
+  },
+  {
+    "id": "CAT-000004",
+    "title": "Conjunto deportivo gris",
+    "cat": "tracksuit",
+    "price": "32,90 €",
+    "fresh": true,
+    "fav": false,
+    "published": false,
+    "image_type": "demo",
+    "image_label": "CONJUNTO",
+    "image_num": "04"
+  },
+  {
+    "id": "CAT-000005",
+    "title": "Chaqueta ligera",
+    "cat": "jacket",
+    "price": "36,90 €",
+    "fresh": false,
+    "fav": true,
+    "published": true,
+    "image_type": "demo",
+    "image_label": "CHAQUETA",
+    "image_num": "05"
+  },
+  {
+    "id": "CAT-000006",
+    "title": "Camiseta técnica",
+    "cat": "shirt",
+    "price": "21,90 €",
+    "fresh": true,
+    "fav": false,
+    "published": false,
+    "image_type": "demo",
+    "image_label": "CAMISETA",
+    "image_num": "06"
+  }
+]
