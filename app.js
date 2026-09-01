@@ -34,6 +34,9 @@ function normalizeProduct(p){
 }
 
 const FIREBASE_DB_URL = 'https://catalogo-a6k-default-rtdb.europe-west1.firebasedatabase.app';
+const FIREBASE_API_KEY = 'AIzaSyAdOpc8hP_yj8tCyOu4EJTgrQ1qP9GEKGw';
+let adminSession = null;
+let pendingPrivateId = null;
 
 function firebaseObjectToArray(data){
   if(!data || typeof data !== 'object') return [];
@@ -126,7 +129,15 @@ document.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{
 document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
   b.classList.add('active'); view=b.dataset.view;
-  if(view==='admin'){document.querySelector('#adminDialog').showModal(); view='home';}
+  if(view==='admin'){
+    view='home';
+    pendingPrivateId = null;
+    if(adminSession?.idToken){
+      openPrivate(adminSession.idToken);
+    }else{
+      document.querySelector('#adminDialog').showModal();
+    }
+  }
   render();
 }));
 
@@ -143,17 +154,146 @@ function openProduct(id){
 favBtn.addEventListener('click',()=>{selected.fav=!selected.fav;favBtn.textContent=selected.fav?'♥ Guardado':'♡ Guardar';render()});
 publishBtn.addEventListener('click',()=>{selected.published=!selected.published;publishBtn.textContent=selected.published?'✓ Publicado':'✓ Publicar';render()});
 hideBtn.addEventListener('click',()=>{selected.published=false;productDialog.close();render()});
-originBtn.addEventListener('click',()=>{productDialog.close();adminDialog.showModal()});
+originBtn.addEventListener('click',()=>{
+  pendingPrivateId = selected?.id || null;
+  productDialog.close();
+  if(adminSession?.idToken){
+    openPrivate(adminSession.idToken, pendingPrivateId);
+  }else{
+    adminDialog.showModal();
+  }
+});
 
-loginBtn.addEventListener('click',()=>{
-  if(demoPin.value==='2468'){adminDialog.close();privateDialog.showModal();demoPin.value='';}
-  else{demoPin.value='';demoPin.placeholder='PIN incorrecto';}
+async function firebaseLogin(email,password){
+  const res = await fetch(
+    'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + encodeURIComponent(FIREBASE_API_KEY),
+    {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({email,password,returnSecureToken:true})
+    }
+  );
+  const data = await res.json();
+  if(!res.ok){
+    const code = data?.error?.message || 'LOGIN_ERROR';
+    throw new Error(code);
+  }
+  return data;
+}
+
+function escapeHtml(value){
+  return String(value ?? '').replace(/[&<>"']/g, c=>({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'
+  }[c]));
+}
+
+function privateEntryHtml(id,entry){
+  const supplier = entry?.proveedor || entry?.supplier || '—';
+  const album = entry?.album_id || entry?.albumId || entry?.yupoo_id || '—';
+  const detected = entry?.detectado || entry?.detected || entry?.fecha || '—';
+  const cost = entry?.coste || entry?.cost || entry?.precio_origen || '—';
+  const url = entry?.url_yupoo || entry?.url || entry?.source_url || '';
+  return `
+    <div>
+      <span>${escapeHtml(id)}</span>
+      <strong>${escapeHtml(supplier)}</strong>
+      <small style="color:#9b9da3;margin-top:5px">
+        Álbum: ${escapeHtml(album)} · Coste: ${escapeHtml(cost)} · Detectado: ${escapeHtml(detected)}
+      </small>
+      ${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" style="color:#ff6a00;margin-top:7px">Ver origen</a>` : ''}
+    </div>`;
+}
+
+async function openPrivate(idToken, requestedId=null){
+  const privateContent = document.querySelector('#privateContent');
+  const privateTitle = document.querySelector('#privateTitle');
+  privateTitle.textContent = requestedId ? `Origen · ${requestedId}` : 'Zona privada';
+  privateContent.innerHTML = '<div><span>Estado</span><strong>Comprobando acceso…</strong></div>';
+  if(!privateDialog.open) privateDialog.showModal();
+
+  try{
+    const res = await fetch(
+      FIREBASE_DB_URL + '/privado.json?auth=' + encodeURIComponent(idToken) + '&ts=' + Date.now(),
+      {cache:'no-store'}
+    );
+    if(res.status===401 || res.status===403) throw new Error('ACCESS_DENIED');
+    if(!res.ok) throw new Error('HTTP_' + res.status);
+
+    const data = await res.json();
+
+    if(!data){
+      privateContent.innerHTML = `
+        <div><span>Acceso</span><strong>Autorizado ✓</strong></div>
+        <div><span>/privado</span><strong>Todavía está vacío</strong></div>`;
+      return;
+    }
+
+    if(requestedId){
+      const entry = data[requestedId];
+      privateContent.innerHTML = entry
+        ? privateEntryHtml(requestedId, entry)
+        : `<div><span>${escapeHtml(requestedId)}</span><strong>No hay origen privado guardado todavía</strong></div>`;
+      return;
+    }
+
+    const entries = Object.entries(data);
+    privateContent.innerHTML = entries.length
+      ? entries.map(([id,entry])=>privateEntryHtml(id,entry)).join('')
+      : '<div><span>Acceso</span><strong>Autorizado ✓</strong></div>';
+  }catch(err){
+    console.error(err);
+    if(err.message==='ACCESS_DENIED'){
+      adminSession = null;
+      privateContent.innerHTML = '<div><span>Acceso</span><strong>No autorizado</strong></div>';
+    }else{
+      privateContent.innerHTML = `<div><span>Error</span><strong>${escapeHtml(err.message)}</strong></div>`;
+    }
+  }
+}
+
+loginBtn.addEventListener('click',async()=>{
+  const email = adminEmail.value.trim();
+  const password = adminPassword.value;
+  loginStatus.textContent = 'Comprobando…';
+  loginBtn.disabled = true;
+
+  try{
+    if(!email || !password) throw new Error('Introduce correo y contraseña');
+    const session = await firebaseLogin(email,password);
+    adminSession = session;
+    adminPassword.value = '';
+    loginStatus.textContent = 'Acceso correcto';
+    adminDialog.close();
+    await openPrivate(session.idToken, pendingPrivateId);
+  }catch(err){
+    console.error(err);
+    const map = {
+      'INVALID_LOGIN_CREDENTIALS':'Correo o contraseña incorrectos',
+      'EMAIL_NOT_FOUND':'Correo o contraseña incorrectos',
+      'INVALID_PASSWORD':'Correo o contraseña incorrectos',
+      'USER_DISABLED':'Usuario deshabilitado'
+    };
+    loginStatus.textContent = map[err.message] || err.message || 'No se pudo iniciar sesión';
+  }finally{
+    loginBtn.disabled = false;
+  }
+});
+
+adminPassword.addEventListener('keydown',e=>{
+  if(e.key==='Enter') loginBtn.click();
+});
+
+logoutBtn.addEventListener('click',()=>{
+  adminSession = null;
+  pendingPrivateId = null;
+  privateDialog.close();
+  loginStatus.textContent = 'Sesión cerrada';
 });
 
 refreshBtn.addEventListener('click',async()=>{
   refreshBtn.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:450});
   await loadProducts();
-  syncText.textContent='Revisado ahora · products.json';
+  if(syncText.textContent.startsWith('Conectado')) syncText.textContent='Conectado · Firebase';
 });
 
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'))}
