@@ -1,32 +1,23 @@
-CATÁLOGO PWA v0.2
+CATÁLOGO PWA v0.3
 =================
 
-CAMBIO ÚNICO RESPECTO A v0.1
-Los productos ya no están obligatoriamente incrustados en app.js.
-La aplicación intenta leer ./products.json.
+CAMBIO
+La PWA intenta leer primero:
+https://catalogo-a6k-default-rtdb.europe-west1.firebasedatabase.app/publico
 
-SEGURIDAD / NO ROMPER LO EXISTENTE
-- El diseño, botones, filtros y navegación se mantienen.
-- Si products.json falla, app.js usa automáticamente los mismos productos demo.
-- La v0.1 sigue intacta y puede restaurarse en cualquier momento.
-- La caché del service worker se ha cambiado a catalogo-v0.2.
+RED DE SEGURIDAD
+1. Firebase /publico
+2. products.json
+3. Productos demo internos
 
-PARA CAMBIAR PRODUCTOS DE MOMENTO
-Editar products.json.
-Ejemplo:
-{
-  "id": "CAT-000007",
-  "title": "Nuevo artículo",
-  "cat": "tracksuit",
-  "price": "39,90 €",
-  "fresh": true,
-  "fav": false,
-  "published": false,
-  "image": "https://..."
-}
+Así, si Firebase está vacío o falla, la aplicación sigue funcionando.
 
-PRÓXIMO PASO
-Sustituir products.json manual por una API/backend.
-Los campos privados del proveedor NO deben incluirse nunca en products.json público.
+PRIVACIDAD
+- Esta versión NO consulta /privado.
+- Proveedor, URL Yupoo e ID de álbum no se incluyen en los datos públicos.
+- La autenticación real de administrador se añadirá después.
 
-PIN DEMO: 2468
+PRUEBA
+Importa firebase_datos_prueba_v0_3.json en la raíz de Realtime Database.
+Después la PWA deberá mostrar CAT-000101 y el estado:
+Conectado · Firebase

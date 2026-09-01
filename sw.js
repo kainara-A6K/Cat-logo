@@ -1,5 +1,5 @@
 
-const CACHE='catalogo-v0.2';
+const CACHE='catalogo-v0.3';
 const ASSETS=['./','./index.html','./styles.css','./app.js','./products.json','./manifest.webmanifest'];
 self.addEventListener('install',e=>{
   self.skipWaiting();

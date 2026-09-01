@@ -33,19 +33,53 @@ function normalizeProduct(p){
   return copy;
 }
 
+const FIREBASE_DB_URL = 'https://catalogo-a6k-default-rtdb.europe-west1.firebasedatabase.app';
+
+function firebaseObjectToArray(data){
+  if(!data || typeof data !== 'object') return [];
+  if(Array.isArray(data)) return data.filter(Boolean);
+  return Object.entries(data).map(([key,value])=>{
+    if(value && typeof value === 'object'){
+      return { id: value.id || key, ...value };
+    }
+    return null;
+  }).filter(Boolean);
+}
+
 async function loadProducts(){
+  // 1) Firebase público
+  try{
+    const res = await fetch(FIREBASE_DB_URL + '/publico.json?ts=' + Date.now(), {cache:'no-store'});
+    if(!res.ok) throw new Error('Firebase HTTP '+res.status);
+    const data = await res.json();
+    const firebaseProducts = firebaseObjectToArray(data);
+    if(firebaseProducts.length){
+      products = firebaseProducts.map(normalizeProduct);
+      syncText.textContent = 'Conectado · Firebase';
+      render();
+      return;
+    }
+  }catch(err){
+    console.warn('Firebase no disponible o vacío.', err);
+  }
+
+  // 2) products.json local
   try{
     const res = await fetch('./products.json?ts=' + Date.now(), {cache:'no-store'});
     if(!res.ok) throw new Error('HTTP '+res.status);
     const data = await res.json();
     if(!Array.isArray(data)) throw new Error('Formato inválido');
     products = data.map(normalizeProduct);
-    syncText.textContent = 'Datos cargados desde products.json';
+    syncText.textContent = 'Modo seguro · products.json';
+    render();
+    return;
   }catch(err){
-    console.warn('products.json no disponible; usando datos de seguridad.', err);
-    products = fallbackProducts.map(normalizeProduct);
-    syncText.textContent = 'Modo seguro · datos demo';
+    console.warn('products.json no disponible.', err);
   }
+
+  // 3) Última red de seguridad
+  products = fallbackProducts.map(normalizeProduct);
+  syncText.textContent = 'Modo seguro · datos demo';
   render();
 }
 
