@@ -1,0 +1,12 @@
+{
+  "rules": {
+    "publico": {
+      ".read": true,
+      ".write": "auth != null && (auth.uid === 'GQqyxBBMsoQmdr4D81n9LS4Twwv2' || auth.uid === 'sakGSF2tmcVSrvZx4ZnoaKJKWQz2')"
+    },
+    "privado": {
+      ".read": "auth != null && (auth.uid === 'GQqyxBBMsoQmdr4D81n9LS4Twwv2' || auth.uid === 'sakGSF2tmcVSrvZx4ZnoaKJKWQz2')",
+      ".write": "auth != null && (auth.uid === 'GQqyxBBMsoQmdr4D81n9LS4Twwv2' || auth.uid === 'sakGSF2tmcVSrvZx4ZnoaKJKWQz2')"
+    }
+  }
+}

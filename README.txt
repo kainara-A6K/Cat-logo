@@ -1,23 +1,30 @@
-CATÁLOGO PWA v0.3
+CATÁLOGO PWA v0.4
 =================
 
-CAMBIO
-La PWA intenta leer primero:
-https://catalogo-a6k-default-rtdb.europe-west1.firebasedatabase.app/publico
+CAMBIO PRINCIPAL
+- Se elimina el PIN demo 2468.
+- La zona Privado usa Firebase Authentication con correo + contraseña.
+- Después de autenticar, la app intenta leer /privado con el ID token de Firebase.
 
-RED DE SEGURIDAD
-1. Firebase /publico
-2. products.json
-3. Productos demo internos
+LO QUE NO CAMBIA
+- Diseño general.
+- Productos públicos desde Firebase /publico.
+- Fallback a products.json y después a demo.
+- Filtros, buscador, favoritos, catálogo y navegación.
 
-Así, si Firebase está vacío o falla, la aplicación sigue funcionando.
-
-PRIVACIDAD
-- Esta versión NO consulta /privado.
-- Proveedor, URL Yupoo e ID de álbum no se incluyen en los datos públicos.
-- La autenticación real de administrador se añadirá después.
+SEGURIDAD
+- La contraseña nunca se guarda en el código.
+- La sesión se mantiene solo en memoria mientras la página está abierta.
+- Realtime Database decide el acceso mediante tus reglas y auth.uid.
+- La API key web de Firebase identifica la app; las reglas de Firebase son las que protegen /privado.
 
 PRUEBA
-Importa firebase_datos_prueba_v0_3.json en la raíz de Realtime Database.
-Después la PWA deberá mostrar CAT-000101 y el estado:
-Conectado · Firebase
+1. Sube index.html, app.js y sw.js.
+2. Espera el despliegue de GitHub Pages.
+3. Abre la PWA y pulsa Privado.
+4. Introduce el correo y contraseña del usuario administrador de Firebase.
+5. Si /privado sigue vacío, debe mostrar:
+   Acceso: Autorizado ✓
+   /privado: Todavía está vacío
+
+NO hace falta añadir datos privados todavía.

@@ -204,42 +204,106 @@ function privateEntryHtml(id,entry){
     </div>`;
 }
 
+async function firebasePrivateRequest(path, method='GET', body=null){
+  if(!adminSession?.idToken) throw new Error('LOGIN_REQUIRED');
+  const separator = path.includes('?') ? '&' : '?';
+  const url = FIREBASE_DB_URL + path + '.json' + separator + 'auth=' + encodeURIComponent(adminSession.idToken) + '&ts=' + Date.now();
+  const opts = {method, cache:'no-store', headers:{}};
+  if(body !== null){
+    opts.headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(body);
+  }
+  const res = await fetch(url, opts);
+  if(res.status===401 || res.status===403) throw new Error('ACCESS_DENIED');
+  const data = await res.json().catch(()=>null);
+  if(!res.ok) throw new Error(data?.error || ('HTTP_' + res.status));
+  return data;
+}
+
+function normalizeYupooUrl(value){
+  let url = String(value || '').trim();
+  if(!url) throw new Error('Introduce una dirección de Yupoo');
+  if(!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  const parsed = new URL(url);
+  const host = parsed.hostname.toLowerCase();
+  if(!(host === 'yupoo.com' || host.endsWith('.yupoo.com'))){
+    throw new Error('La dirección no parece ser de Yupoo');
+  }
+  parsed.hash = '';
+  return parsed.toString();
+}
+
+function providerHtml(key,p){
+  const enabled = p?.enabled !== false;
+  const last = p?.last_sync ? new Date(p.last_sync).toLocaleString() : 'Pendiente';
+  const news = p?.new_count ?? 0;
+  const status = p?.last_status || 'Pendiente de primera revisión';
+  return `
+    <div class="provider-item" data-provider-key="${escapeHtml(key)}">
+      <div class="provider-top">
+        <div>
+          <div class="provider-name">${escapeHtml(p?.name || 'Proveedor')}</div>
+          <div class="provider-url">${escapeHtml(p?.url || '')}</div>
+        </div>
+        <strong class="${enabled?'provider-on':'provider-off'}">${enabled?'ACTIVO':'PAUSADO'}</strong>
+      </div>
+      <div class="provider-meta">
+        <div><span>Última revisión</span><strong>${escapeHtml(last)}</strong></div>
+        <div><span>Nuevos</span><strong>${escapeHtml(news)}</strong></div>
+      </div>
+      <div class="provider-url" style="margin-top:8px">${escapeHtml(status)}</div>
+      <div class="provider-actions">
+        <button data-provider-toggle="${escapeHtml(key)}">${enabled?'Pausar':'Activar'}</button>
+        <button class="danger" data-provider-delete="${escapeHtml(key)}">Eliminar</button>
+      </div>
+    </div>`;
+}
+
+async function loadProviders(){
+  providerList.innerHTML = '<div class="provider-empty">Cargando proveedores…</div>';
+  try{
+    const data = await firebasePrivateRequest('/privado/proveedores');
+    if(!data){
+      providerList.innerHTML = '<div class="provider-empty">Todavía no hay proveedores.</div>';
+      return;
+    }
+    const entries = Object.entries(data).sort((a,b)=>(b[1]?.added_at || '').localeCompare(a[1]?.added_at || ''));
+    providerList.innerHTML = entries.map(([key,p])=>providerHtml(key,p)).join('');
+  }catch(err){
+    providerList.innerHTML = `<div class="provider-empty">Error: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+async function showProviderManager(){
+  privateTitle.textContent = 'Zona privada';
+  privateContent.innerHTML = `
+    <div><span>Acceso</span><strong>Autorizado ✓</strong></div>
+    <div><span>Catálogo</span><strong>Gestión de proveedores activa</strong></div>`;
+  providerManager.hidden = false;
+  backProvidersBtn.hidden = true;
+  await loadProviders();
+}
+
 async function openPrivate(idToken, requestedId=null){
-  const privateContent = document.querySelector('#privateContent');
-  const privateTitle = document.querySelector('#privateTitle');
+  providerManager.hidden = true;
+  backProvidersBtn.hidden = true;
   privateTitle.textContent = requestedId ? `Origen · ${requestedId}` : 'Zona privada';
   privateContent.innerHTML = '<div><span>Estado</span><strong>Comprobando acceso…</strong></div>';
   if(!privateDialog.open) privateDialog.showModal();
 
   try{
-    const res = await fetch(
-      FIREBASE_DB_URL + '/privado.json?auth=' + encodeURIComponent(idToken) + '&ts=' + Date.now(),
-      {cache:'no-store'}
-    );
-    if(res.status===401 || res.status===403) throw new Error('ACCESS_DENIED');
-    if(!res.ok) throw new Error('HTTP_' + res.status);
-
-    const data = await res.json();
-
-    if(!data){
-      privateContent.innerHTML = `
-        <div><span>Acceso</span><strong>Autorizado ✓</strong></div>
-        <div><span>/privado</span><strong>Todavía está vacío</strong></div>`;
-      return;
-    }
-
     if(requestedId){
-      const entry = data[requestedId];
+      let entry = await firebasePrivateRequest('/privado/origenes/' + requestedId);
+      if(!entry){
+        entry = await firebasePrivateRequest('/privado/' + requestedId);
+      }
       privateContent.innerHTML = entry
         ? privateEntryHtml(requestedId, entry)
         : `<div><span>${escapeHtml(requestedId)}</span><strong>No hay origen privado guardado todavía</strong></div>`;
+      backProvidersBtn.hidden = false;
       return;
     }
-
-    const entries = Object.entries(data);
-    privateContent.innerHTML = entries.length
-      ? entries.map(([id,entry])=>privateEntryHtml(id,entry)).join('')
-      : '<div><span>Acceso</span><strong>Autorizado ✓</strong></div>';
+    await showProviderManager();
   }catch(err){
     console.error(err);
     if(err.message==='ACCESS_DENIED'){
@@ -250,6 +314,67 @@ async function openPrivate(idToken, requestedId=null){
     }
   }
 }
+
+addProviderBtn.addEventListener('click',async()=>{
+  providerStatus.textContent = 'Guardando…';
+  addProviderBtn.disabled = true;
+  try{
+    const url = normalizeYupooUrl(providerUrl.value);
+    const name = providerName.value.trim() || new URL(url).hostname.split('.')[0];
+    const initialLimit = Math.max(1, Math.min(50, Number(providerInitialLimit.value || 30)));
+
+    await firebasePrivateRequest('/privado/proveedores', 'POST', {
+      name,
+      url,
+      enabled:true,
+      initial_limit:initialLimit,
+      baseline_done:false,
+      added_at:new Date().toISOString(),
+      last_sync:null,
+      last_status:'Pendiente de primera revisión',
+      new_count:0
+    });
+
+    providerName.value = '';
+    providerUrl.value = '';
+    providerStatus.textContent = 'Proveedor guardado ✓';
+    await loadProviders();
+  }catch(err){
+    providerStatus.textContent = err.message || 'No se pudo guardar';
+  }finally{
+    addProviderBtn.disabled = false;
+  }
+});
+
+providerList.addEventListener('click',async e=>{
+  const toggleKey = e.target.dataset.providerToggle;
+  const deleteKey = e.target.dataset.providerDelete;
+
+  if(toggleKey){
+    try{
+      const current = await firebasePrivateRequest('/privado/proveedores/' + toggleKey);
+      const newValue = current?.enabled === false;
+      await firebasePrivateRequest('/privado/proveedores/' + toggleKey + '/enabled', 'PUT', newValue);
+      await loadProviders();
+    }catch(err){
+      providerStatus.textContent = err.message;
+    }
+  }
+
+  if(deleteKey){
+    if(!confirm('¿Eliminar este proveedor? Los artículos ya importados no se borrarán.')) return;
+    try{
+      await firebasePrivateRequest('/privado/proveedores/' + deleteKey, 'DELETE');
+      providerStatus.textContent = 'Proveedor eliminado';
+      await loadProviders();
+    }catch(err){
+      providerStatus.textContent = err.message;
+    }
+  }
+});
+
+backProvidersBtn.addEventListener('click',()=>showProviderManager());
+
 
 loginBtn.addEventListener('click',async()=>{
   const email = adminEmail.value.trim();

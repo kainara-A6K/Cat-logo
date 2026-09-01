@@ -80,13 +80,43 @@
     <p id="loginStatus" class="tiny">El origen de los artículos no se envía al catálogo público.</p>
   </dialog>
 
-  <dialog id="privateDialog" class="admin-modal">
+  <dialog id="privateDialog" class="admin-modal private-large">
     <button class="close-btn" data-close>×</button>
     <div class="eyebrow">ADMINISTRACIÓN</div>
     <h2 id="privateTitle">Zona privada</h2>
+
     <div id="privateContent" class="private-card">
       <div><span>Estado</span><strong>Cargando…</strong></div>
     </div>
+
+    <section id="providerManager" class="provider-manager" hidden>
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">PROVEEDORES</div>
+          <h3>Catálogos Yupoo</h3>
+        </div>
+        <span class="sync-pill">AUTO · 15 MIN</span>
+      </div>
+
+      <div class="provider-form">
+        <input id="providerName" type="text" placeholder="Nombre privado · Ej. Proveedor 1" />
+        <input id="providerUrl" type="url" inputmode="url" placeholder="https://proveedor.x.yupoo.com/" />
+        <label class="field-label" for="providerInitialLimit">Primera importación</label>
+        <select id="providerInitialLimit">
+          <option value="12">12 artículos recientes</option>
+          <option value="30" selected>30 artículos recientes</option>
+          <option value="50">50 artículos recientes</option>
+        </select>
+        <button id="addProviderBtn" class="primary wide">+ Añadir proveedor</button>
+        <p id="providerStatus" class="tiny">El origen se guarda únicamente en la zona privada.</p>
+      </div>
+
+      <div id="providerList" class="provider-list">
+        <div class="provider-empty">Todavía no hay proveedores.</div>
+      </div>
+    </section>
+
+    <button id="backProvidersBtn" class="secondary wide" hidden>← Volver a proveedores</button>
     <button id="logoutBtn" class="secondary wide">Cerrar sesión</button>
   </dialog>
 
