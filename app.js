@@ -34,7 +34,7 @@ function normalizeProduct(p){
 }
 
 const FIREBASE_DB_URL = 'https://catalogo-a6k-default-rtdb.europe-west1.firebasedatabase.app';
-const FIREBASE_API_KEY = 'AIzaSyAdOpc8hP_yj8tCyOu4EJTgrQ1qP9GEKGw';
+const FIREBASE_API_KEY = 'AIzaSyAdOpC8hP_Yj8tCvQu4EJTgrQ1qP9GEKGw';
 let adminSession = null;
 let pendingPrivateId = null;
 
