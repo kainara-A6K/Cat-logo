@@ -73,22 +73,21 @@
     <div class="lock-mark">🔒</div>
     <div class="eyebrow">ZONA PRIVADA</div>
     <h2>Acceso administrador</h2>
-    <p>En la versión real, el origen de cada artículo se consultará desde servidor y nunca llegará a la parte pública.</p>
-    <input id="demoPin" inputmode="numeric" maxlength="4" placeholder="PIN demo: 2468" />
+    <p>Inicia sesión con el usuario administrador creado en Firebase.</p>
+    <input id="adminEmail" type="email" autocomplete="username" placeholder="Correo electrónico" />
+    <input id="adminPassword" type="password" autocomplete="current-password" placeholder="Contraseña" style="margin-top:8px" />
     <button id="loginBtn" class="primary wide">Entrar</button>
-    <p class="tiny">PIN únicamente para probar la interfaz. No es el sistema de seguridad definitivo.</p>
+    <p id="loginStatus" class="tiny">El origen de los artículos no se envía al catálogo público.</p>
   </dialog>
 
   <dialog id="privateDialog" class="admin-modal">
     <button class="close-btn" data-close>×</button>
     <div class="eyebrow">ADMINISTRACIÓN</div>
-    <h2>Origen privado</h2>
-    <div class="private-card">
-      <div><span>Proveedor</span><strong>Se cargará desde backend</strong></div>
-      <div><span>Álbum origen</span><strong>No expuesto públicamente</strong></div>
-      <div><span>Detectado</span><strong>31/08/2026</strong></div>
+    <h2 id="privateTitle">Zona privada</h2>
+    <div id="privateContent" class="private-card">
+      <div><span>Estado</span><strong>Cargando…</strong></div>
     </div>
-    <button class="primary wide" disabled>Ver en Yupoo · pendiente conexión</button>
+    <button id="logoutBtn" class="secondary wide">Cerrar sesión</button>
   </dialog>
 
   <script src="app.js"></script>
